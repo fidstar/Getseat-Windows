@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>HZAU图书馆座位辅助预约工具</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    background: #FFFFFF; display: flex; flex-direction: column; overflow: hidden;
+  }
+  /* ===== 头部 ===== */
+  .header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 15px 18px 13px; border-bottom: 1px solid #EEF1ED; flex-shrink: 0;
+  }
+  .logo {
+    width: 34px; height: 34px; background: #2E8B57; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .logo svg { width: 20px; height: 20px; }
+  .app-name { font-size: 16.5px; font-weight: 700; color: #1E2B22; letter-spacing: .5px; }
+  .app-name em { font-style: normal; color: #2E8B57; }
+  .header-right { margin-left: auto; display: flex; align-items: center; gap: 5px; }
+  .login-badge {
+    font-size: 11.5px; padding: 3px 10px; border-radius: 20px;
+    background: #F0F0F0; color: #9A9A9A; border: 1px solid #E0E0E0;
+    white-space: nowrap; cursor: pointer; user-select: none;
+    transition: transform .28s cubic-bezier(.34,1.56,.64,1);
+  }
+  .login-badge:hover { transform: scale(1.14); }
+  .login-badge:active { transform: scale(.9); transition-duration: .08s; }
+  .login-badge.on { background: #E4F2E9; color: #2E8B57; border-color: #9FD0B4; font-weight: 600; }
+  .help-btn {
+    width: 24px; height: 24px; border-radius: 50%;
+    border: 1.5px solid #C6D2C8; color: #7C8A7E; font-size: 13px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  /* ===== 登录页 ===== */
+  .login-page {
+    position: fixed; inset: 0; background: #fff; z-index: 300;
+    display: none; align-items: center; justify-content: center;
+  }
+  .login-page.show { display: flex; }
+  .login-card { width: 340px; text-align: center; }
+  .login-logo {
+    width: 64px; height: 64px; margin: 0 auto 16px; background: #2E8B57;
+    border-radius: 16px; display: flex; align-items: center; justify-content: center;
+  }
+  .login-logo svg { width: 38px; height: 38px; }
+  .login-title { font-size: 18px; font-weight: 700; color: #1E2B22; }
+  .login-title em { font-style: normal; color: #2E8B57; }
+  .login-sub { font-size: 12px; color: #A6AFA7; margin: 6px 0 22px; }
+  .login-card .field { text-align: left; }
+  .login-go { margin-top: 4px; }
+  .login-err { min-height: 18px; font-size: 12px; color: #D9534F; margin-top: 10px; overflow-wrap: anywhere; }
+  .login-note { font-size: 11px; color: #A6AFA7; margin-top: 12px; line-height: 1.7; }
+
+  .layout { display: flex; flex: 1; min-height: 0; }
+  .side-nav {
+    width: 84px; flex-shrink: 0; border-right: 1px solid #EEF1ED;
+    background: #FBFCFB; padding: 10px 0;
+  }
+  .nav-item {
+    padding: 12px 0; text-align: center; font-size: 12.5px; color: #7C8A7E;
+    cursor: pointer; border-left: 3px solid transparent;
+  }
+  .nav-item.on { color: #2E8B57; font-weight: 700; background: #E4F2E9; border-left: 3px solid #2E8B57; }
+  .main { flex: 1; min-width: 0; overflow-y: auto; }
+  .page { display: none; }
+  .page.on { display: block; }
+
+  .form { padding: 14px 18px 0; }
+  .row { display: flex; gap: 10px; }
+  .field { flex: 1; margin-bottom: 12px; min-width: 0; }
+  .field input {
+    width: 100%; height: 38px; border: 1.5px solid #DCE2DC; border-radius: 8px;
+    padding: 0 12px; font-size: 13.5px; color: #26332A; background: #FBFCFB;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  }
+  .field input::placeholder { color: #A6AFA7; }
+  .field input:focus { outline: none; border-color: #2E8B57; background: #fff; }
+  .pw-wrap { position: relative; }
+  .pw-wrap .eye { position: absolute; right: 10px; top: 10px; width: 18px; height: 18px; color: #A6AFA7; cursor: pointer; }
+  input[type="password"]::-ms-reveal, input[type="password"]::-ms-clear { display: none; }
+  .time-wrap { position: relative; }
+  .time-wrap .clock {
+    position: absolute; left: 10px; top: 11px; width: 16px; height: 16px;
+    color: #A6AFA7; pointer-events: none;
+  }
+
+  /* 只读显示框（点击弹选择面板） */
+  .time-display, .sel-display {
+    height: 38px; border: 1.5px solid #DCE2DC; border-radius: 8px; background: #FBFCFB;
+    display: flex; align-items: center; font-size: 13.5px; color: #26332A;
+    position: relative; cursor: pointer; overflow: hidden; white-space: nowrap;
+    text-overflow: ellipsis; padding: 0 26px 0 12px;
+    transition: border-color .15s, background-color .15s;
+  }
+  .time-display { padding-left: 30px; }
+  .time-display:hover, .sel-display:hover { border-color: #9FD0B4; }
+  .time-display::after, .sel-display::after {
+    content: ""; position: absolute; right: 11px; top: 13px; width: 8px; height: 8px;
+    border-right: 1.5px solid #A6AFA7; border-bottom: 1.5px solid #A6AFA7;
+    transform: rotate(45deg);
+  }
+  .time-display.disabled, .sel-display.disabled { opacity: .45; pointer-events: none; }
+
+  .week-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
+  .wk-label { font-size: 12.5px; color: #7C8A7E; margin-right: 2px; }
+  .wk {
+    width: 34px; height: 28px; border-radius: 7px; border: 1.5px solid #DCE2DC; background: #fff;
+    font-size: 12px; color: #7C8A7E; display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .wk.on { background: #2E8B57; border-color: #2E8B57; color: #fff; font-weight: 600; }
+  .week-err { display: none; font-size: 12px; color: #D9534F; margin: 0 0 12px 4px; }
+  .week-err.show { display: block; }
+
+  .day-tabs { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .dt-label { font-size: 12.5px; color: #7C8A7E; margin-right: 2px; }
+  .dtab {
+    padding: 5px 14px; border-radius: 7px; border: 1.5px solid #DCE2DC; background: #fff;
+    font-size: 12.5px; color: #7C8A7E; cursor: pointer;
+  }
+  .dtab.on { background: #E4F2E9; border-color: #2E8B57; color: #2E8B57; font-weight: 600; }
+  .wk-hint { margin-left: auto; font-size: 11px; color: #A6AFA7; }
+
+  .room-row { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .room-row .wk-label { flex-shrink: 0; }
+  .room-row .sel-display { flex: 1; min-width: 0; }
+
+  .mode-box { border: 1.5px solid #DCE2DC; border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; background: #FBFCFB; }
+  .mode-title { font-size: 12.5px; color: #7C8A7E; margin-bottom: 9px; }
+  .radios { display: flex; flex-direction: column; gap: 10px; margin-bottom: 8px; }
+  .radio { display: flex; align-items: center; gap: 6px; font-size: 13.5px; color: #26332A; cursor: pointer; }
+  .radio .dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #C6D2C8; position: relative; }
+  .radio.on .dot { border-color: #2E8B57; }
+  .radio.on .dot::after { content: ""; position: absolute; inset: 2.5px; background: #2E8B57; border-radius: 50%; }
+  .switches { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 10px 0 2px 4px; }
+  .switch { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #3D4A40; cursor: pointer; }
+  .box { width: 15px; height: 15px; border-radius: 4px; border: 2px solid #C6D2C8; position: relative; background: #fff; }
+  .switch.on .box { background: #2E8B57; border-color: #2E8B57; }
+  .switch.on .box::after {
+    content: ""; position: absolute; left: 3.5px; top: .5px; width: 4px; height: 8px;
+    border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg);
+  }
+  .pref-field { margin-top: 10px; display: flex; align-items: center; gap: 8px; }
+  .pref-field label { font-size: 12.5px; color: #7C8A7E; white-space: nowrap; }
+  .pref-field .time-display { flex: 1; min-width: 0; height: 32px; font-size: 12.5px; padding-left: 28px; }
+  .pref-field .time-display::after { top: 9px; }
+  .pref-field .clock { top: 8px; }
+
+  /* 登录页勾选项 */
+  .login-opts { display: flex; gap: 20px; justify-content: center; margin: 4px 0 14px; }
+  .login-opts .switch { font-size: 12.5px; color: #5A665C; }
+
+  /* 自定义下拉菜单 */
+  .dd { position: relative; }
+  .dd .dd-btn {
+    height: 38px; border: 1.5px solid #DCE2DC; border-radius: 8px; background: #FBFCFB;
+    display: flex; align-items: center; padding: 0 26px 0 12px; font-size: 13.5px;
+    color: #26332A; cursor: pointer; position: relative;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    transition: border-color .15s, background-color .15s;
+  }
+  .dd .dd-btn:hover { border-color: #9FD0B4; }
+  .dd .dd-btn::after {
+    content: ""; position: absolute; right: 11px; top: 13px; width: 8px; height: 8px;
+    border-right: 1.5px solid #A6AFA7; border-bottom: 1.5px solid #A6AFA7;
+    transform: rotate(45deg);
+  }
+  .dd.disabled .dd-btn { opacity: .45; pointer-events: none; }
+  .dd-list {
+    display: none; position: absolute; left: 0; right: 0; top: calc(100% + 4px);
+    background: #fff; border: 1.5px solid #DCE2DC; border-radius: 9px;
+    box-shadow: 0 8px 22px rgba(20, 40, 28, .12); z-index: 30;
+    max-height: 210px; overflow-y: auto; padding: 5px;
+  }
+  .dd.open .dd-list { display: block; }
+  .dd-item {
+    padding: 9px 12px; border-radius: 7px; font-size: 13px; color: #3D4A40; cursor: pointer;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .dd-item:hover { background: #F4F7F4; }
+  .dd-item.on { background: #E4F2E9; color: #2E8B57; font-weight: 600; }
+
+  .go-btn {
+    display: block; width: 100%; height: 44px;
+    background: #2E8B57; color: #fff; border: none; border-radius: 9px;
+    font-size: 15.5px; font-weight: 600; letter-spacing: 4px; cursor: pointer;
+  }
+  .go-btn:disabled { background: #AFC3B5; color: #F2F6F2; cursor: not-allowed; }
+  .go-btn.stop { background: #B85C50; }
+  .progress-wrap { display: none; padding: 10px 0 4px; }
+  .progress-wrap.show { display: block; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 12px; color: #7C8A7E; margin-bottom: 5px; }
+  .progress-label span:last-child { max-width: 70%; overflow-wrap: anywhere; }
+  .progress-track { height: 8px; background: #E4EAE3; border-radius: 4px; overflow: hidden; }
+  .progress-fill { height: 100%; background: #2E8B57; border-radius: 4px; transition: width .3s; }
+  .status-line { text-align: center; font-size: 12.5px; color: #E67E22; padding: 9px 0 14px; overflow-wrap: anywhere; }
+  .status-line.err { color: #D9534F; }
+
+  .section { padding: 14px 18px; }
+  .sec-title {
+    font-size: 13.5px; font-weight: 700; color: #1E2B22;
+    margin-bottom: 8px; display: flex; align-items: center; gap: 6px;
+  }
+  .sec-title::before { content: ""; width: 4px; height: 14px; background: #2E8B57; border-radius: 2px; display: inline-block; }
+  .rec-count { margin-left: 8px; font-size: 11.5px; color: #A6AFA7; font-weight: 400; }
+  .export-btn {
+    margin-left: auto; background: #fff; border: 1.5px solid #DCE2DC; border-radius: 6px;
+    color: #7C8A7E; font-size: 11.5px; padding: 3px 10px; cursor: pointer;
+  }
+
+  /* ===== 直接预约 ===== */
+  .dp-row { display: flex; align-items: center; gap: 8px; }
+  .quota-line { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #7C8A7E; margin: 0 0 4px 4px; }
+  .quota-line b { color: #2E8B57; font-size: 13px; }
+  .quota-line.warn b { color: #D9534F; }
+  .seat-grid { display: flex; flex-wrap: wrap; gap: 8px; min-height: 40px; }
+  .seat-cell { width: 62px; padding: 7px 0; text-align: center; border-radius: 8px; font-size: 12.5px; border: 1.5px solid; }
+  .seat-free { background: #E4F2E9; border-color: #2E8B57; color: #2E8B57; font-weight: 600; cursor: pointer; }
+  .seat-used { background: #FFF7E6; border-color: #E6C26A; color: #A9822B; }
+  .seat-off { background: #F0F0F0; border-color: #D8D8D8; color: #A0A0A0; }
+  .dp-legend { display: flex; gap: 8px; margin-top: 10px; }
+  .dp-picked { text-align: center; font-size: 13.5px; color: #26332A; font-weight: 600; margin-bottom: 6px; }
+  .dp-timeslot { text-align: center; font-size: 12.5px; color: #7C8A7E; margin-bottom: 14px; }
+  .dp-time-btn { margin-bottom: 10px; letter-spacing: 2px; }
+  .dp-book-btn { letter-spacing: 2px; }
+  .dp-result { display: none; margin-top: 12px; border-radius: 8px; padding: 10px 12px; font-size: 12.5px; overflow-wrap: anywhere; }
+  .dp-result.ok { display: block; background: #E4F2E9; color: #256B45; border: 1.5px solid #2E8B57; font-weight: 600; }
+  .dp-result.err { display: block; background: #F9E9E8; color: #B03A34; border: 1.5px solid #D9534F; font-weight: 600; }
+
+  .booking-card {
+    border: 1.5px solid #DCE2DC; border-radius: 10px; padding: 11px 13px;
+    display: flex; align-items: center; gap: 10px; background: #FBFCFB; margin-bottom: 14px;
+  }
+  .booking-card.none { justify-content: center; color: #A6AFA7; font-size: 12.5px; }
+  .booking-info { flex: 1; min-width: 0; }
+  .booking-time { font-size: 13.5px; font-weight: 700; color: #26332A; }
+  .booking-time .chip {
+    display: inline-block; font-size: 11px; font-weight: 400;
+    background: #E4F2E9; color: #2E8B57; border-radius: 4px; padding: 1px 7px; margin-left: 8px; vertical-align: 1px;
+  }
+  .booking-meta { font-size: 12px; color: #7C8A7E; margin-top: 3px; overflow-wrap: anywhere; }
+  .cancel-btn {
+    background: #fff; color: #D9534F; border: 1.5px solid #E8C4C2; border-radius: 7px;
+    font-size: 12.5px; padding: 6px 14px; white-space: nowrap; cursor: pointer;
+  }
+  .record-list { border: 1.5px solid #DCE2DC; border-radius: 10px; background: #FBFCFB; overflow: hidden; }
+  .rec-row { display: flex; align-items: center; gap: 10px; padding: 9px 13px; border-bottom: 1px solid #EDF1ED; }
+  .rec-row:last-of-type { border-bottom: none; }
+  .rec-main { flex: 1; min-width: 0; }
+  .rec-time { font-size: 13px; font-weight: 600; color: #26332A; }
+  .rec-meta { font-size: 11.5px; color: #8A968C; margin-top: 2px; overflow-wrap: anywhere; }
+  .rec-status { font-size: 11px; border-radius: 4px; padding: 2px 8px; flex-shrink: 0; }
+  .st-active { background: #E4F2E9; color: #2E8B57; }
+  .st-done { background: #EEF1ED; color: #8A968C; }
+  .st-cancel { background: #F4F4F4; color: #A0A6A0; }
+  .st-bad { background: #F9E9E8; color: #D9534F; }
+  .load-more {
+    display: block; width: 100%; padding: 8px 0; background: #F4F7F4; border: none;
+    font-size: 12px; color: #7C8A7E; cursor: pointer;
+  }
+  .empty-hint { text-align: center; color: #A6AFA7; font-size: 12.5px; padding: 18px 0; }
+
+  .log-box {
+    margin: 0 18px 14px; background: #23282D; border-radius: 10px; padding: 12px 14px;
+    height: 470px; overflow-y: auto;
+    font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; line-height: 1.75;
+  }
+  .log-box .t { color: #6E7A73; margin-right: 7px; }
+  .log-box .info { color: #D5DBD6; }
+  .log-box .success { color: #5BC489; }
+  .log-box .error { color: #E5766F; }
+  .log-box div { overflow-wrap: anywhere; }
+
+  .note { background: #F1F5F0; border-top: 1px solid #E4EAE3; padding: 12px 18px 14px; flex-shrink: 0; }
+  .note div { font-size: 11.5px; color: #8A968C; line-height: 1.8; display: flex; gap: 6px; overflow-wrap: anywhere; }
+  .note b { color: #6B7A6E; font-weight: 600; flex-shrink: 0; }
+
+  /* ===== 弹窗 ===== */
+  .mask {
+    display: none; position: fixed; inset: 0; background: rgba(20,28,22,.45);
+    z-index: 50; align-items: center; justify-content: center;
+  }
+  .mask.show { display: flex; }
+  .modal {
+    width: 400px; max-width: 92%; max-height: 82vh; overflow-y: auto;
+    background: #fff; border-radius: 12px; padding: 20px 22px;
+  }
+  .modal h3 { font-size: 15px; color: #1E2B22; margin-bottom: 12px; }
+  .modal .mb { font-size: 12.5px; color: #4C5A50; line-height: 1.9; overflow-wrap: anywhere; }
+  .modal .mb b { color: #2E8B57; }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+  .modal-actions button {
+    padding: 8px 18px; border-radius: 8px; font-size: 13px; cursor: pointer;
+    border: 1.5px solid #DCE2DC; background: #fff; color: #7C8A7E;
+  }
+  .modal-actions button.primary { background: #D9534F; border-color: #D9534F; color: #fff; }
+  .modal-actions button.primary-ok { background: #2E8B57; border-color: #2E8B57; color: #fff; }
+
+  /* 时间选择弹窗 */
+  .timepick { width: 440px; }
+  .tp-sec { margin-bottom: 14px; }
+  .tp-label { font-size: 12.5px; color: #7C8A7E; margin-bottom: 8px; }
+  .tp-range { color: #A6AFA7; font-size: 11.5px; }
+  .tp-grid { display: flex; flex-wrap: wrap; gap: 8px; max-height: 176px; overflow-y: auto; }
+  .tp-btn {
+    min-width: 70px; padding: 8px 12px; text-align: center; border-radius: 8px;
+    background: #F4F7F4; border: 1.5px solid #E4EAE3; color: #3D4A40;
+    font-size: 13px; cursor: pointer; transition: background .12s, border-color .12s;
+  }
+  .tp-btn:hover { border-color: #9FD0B4; }
+  .tp-btn.on { background: #2E8B57; border-color: #2E8B57; color: #fff; font-weight: 600; }
+  .tp-empty { font-size: 12.5px; color: #A6AFA7; padding: 8px 2px; }
+
+  /* 房间选择弹窗 */
+  .room-list { display: flex; flex-direction: column; gap: 8px; }
+  .room-item {
+    padding: 11px 14px; border-radius: 9px; border: 1.5px solid #E4EAE3;
+    background: #FBFCFB; font-size: 13.5px; color: #3D4A40; cursor: pointer;
+    transition: border-color .12s, background .12s;
+  }
+  .room-item:hover { border-color: #9FD0B4; }
+  .room-item.on { border-color: #2E8B57; background: #E4F2E9; color: #2E8B57; font-weight: 600; }
+</style>
+</head>
+<body>
+
+  <!-- ===== 登录页（未登录时整窗覆盖） ===== -->
+  <div class="login-page show" id="loginPage">
+    <div class="login-card">
+      <div class="login-logo">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M4 9C4 9 7 7.5 12 7.5C17 7.5 20 9 20 9V19C20 19 17 17.5 12 17.5C7 17.5 4 19 4 19V9Z" stroke="white" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="M12 7.5V17.5" stroke="white" stroke-width="1.8"/>
+          <path d="M6.5 5.5C9 4.5 11 4.5 12 7.5C13 4.5 15 4.5 17.5 5.5V13C15 12 13.5 12.2 12 13.8C10.5 12.2 9 12 6.5 13V5.5Z" fill="white"/>
+        </svg>
+      </div>
+      <div class="login-title">HZAU图书馆<em>座位辅助预约工具</em></div>
+      <div class="login-sub">使用学校统一身份认证（CAS）账号登录</div>
+      <div class="field"><input id="stuid" type="text" placeholder="学号" autocomplete="username"></div>
+      <div class="field pw-wrap">
+        <input id="pwd" type="password" placeholder="密码" autocomplete="current-password">
+        <svg class="eye" id="eyeOff" onclick="togglePw()" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12C4 6.5 8 4.5 12 4.5C16 4.5 20 6.5 23 12C20 17.5 16 19.5 12 19.5C8 19.5 4 17.5 1 12Z"/><circle cx="12" cy="12" r="3.2"/><line x1="4" y1="20" x2="20" y2="4" stroke-linecap="round"/></svg>
+        <svg class="eye" id="eyeOpen" onclick="togglePw()" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><path d="M1 12C4 6.5 8 4.5 12 4.5C16 4.5 20 6.5 23 12C20 17.5 16 19.5 12 19.5C8 19.5 4 17.5 1 12Z"/><circle cx="12" cy="12" r="3.2"/></svg>
+      </div>
+      <div class="login-opts">
+        <label class="switch" id="swRemember" onclick="toggleLoginOpt('remember')"><span class="box"></span>记住密码</label>
+        <label class="switch" id="swAutoLogin" onclick="toggleLoginOpt('auto')"><span class="box"></span>自动登录</label>
+      </div>
+      <button class="go-btn login-go" id="loginBtn" onclick="doLogin()">登 录</button>
+      <div class="login-err" id="loginErr"></div>
+      <div class="login-note">账号密码仅在本机使用；勾选“记住密码”后下次自动填充，勾选“自动登录”则启动后直接登录</div>
+    </div>
+  </div>
+
+  <div class="header">
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M4 9C4 9 7 7.5 12 7.5C17 7.5 20 9 20 9V19C20 19 17 17.5 12 17.5C7 17.5 4 19 4 19V9Z" stroke="white" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M12 7.5V17.5" stroke="white" stroke-width="1.8"/>
+        <path d="M6.5 5.5C9 4.5 11 4.5 12 7.5C13 4.5 15 4.5 17.5 5.5V13C15 12 13.5 12.2 12 13.8C10.5 12.2 9 12 6.5 13V5.5Z" fill="white"/>
+      </svg>
+    </div>
+    <div class="app-name">HZAU图书馆<em>座位辅助预约工具</em></div>
+    <div class="header-right">
+      <span class="login-badge" id="loginBadge" onclick="askLogout()">未登录</span>
+      <div class="help-btn" onclick="showModal('helpMask')">?</div>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div class="side-nav">
+      <div class="nav-item on" data-page="0">自动预约</div>
+      <div class="nav-item" data-page="1">直接预约</div>
+      <div class="nav-item" data-page="2">我的预约</div>
+      <div class="nav-item" data-page="3">运行日志</div>
+    </div>
+
+    <div class="main">
+      <!-- ===== 页1：自动预约 ===== -->
+      <div class="page on">
+        <div class="form">
+          <div class="week-row">
+            <span class="wk-label">预定星期</span>
+            <div class="wk" data-w="一">一</div>
+            <div class="wk" data-w="二">二</div>
+            <div class="wk" data-w="三">三</div>
+            <div class="wk" data-w="四">四</div>
+            <div class="wk" data-w="五">五</div>
+            <div class="wk" data-w="六">六</div>
+            <div class="wk" data-w="日">日</div>
+          </div>
+          <div class="week-err" id="weekErr">请至少选择一个预定星期，否则无法抢座</div>
+
+          <div class="day-tabs" id="dayTabs">
+            <span class="dt-label">每天方案</span>
+            <span class="wk-hint" id="noTabHint" style="display:none">先勾选预定星期，再为每天设置预约目标</span>
+          </div>
+
+          <div class="room-row">
+            <span class="wk-label">预约房间</span>
+            <div class="dd" id="roomDD" style="flex:1;min-width:0">
+              <div class="dd-btn" id="roomDisp" onclick="ddToggle('roomDD')">教材教参阅览专区</div>
+              <div class="dd-list" id="roomDDList"></div>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="field"><input id="seatNo" type="text" placeholder="座位号（35 或 035）" maxlength="6"></div>
+            <div class="field time-wrap">
+              <svg class="clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7V12L15.5 14"/></svg>
+              <div class="time-display" id="startTimeDisp" onclick="openTimePicker('plan')">08:00</div>
+            </div>
+            <div class="field time-wrap">
+              <svg class="clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7V12L15.5 14"/></svg>
+              <div class="time-display" id="endTimeDisp" onclick="openTimePicker('plan')">12:00</div>
+            </div>
+          </div>
+
+          <div class="mode-box">
+            <div class="mode-title">抢座模式</div>
+            <div class="radios">
+              <label class="radio" id="rStrict" onclick="setMode(false)"><span class="dot"></span>不接受其他方案</label>
+              <label class="radio on" id="rFlex" onclick="setMode(true)"><span class="dot"></span>接受其他方案</label>
+            </div>
+            <div class="switches" id="flexSwitches">
+              <label class="switch" id="swSeat" onclick="toggleSwitch('swSeat')"><span class="box"></span>接受不同座位</label>
+              <label class="switch" id="swTime" onclick="toggleSwitch('swTime')"><span class="box"></span>接受不同时间</label>
+            </div>
+            <div class="pref-field" id="prefRow" style="display:none">
+              <label>偏好时间段</label>
+              <div class="time-wrap" style="flex:1;min-width:0">
+                <svg class="clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7V12L15.5 14"/></svg>
+                <div class="time-display" id="prefStartDisp" onclick="openTimePicker('pref')">08:00</div>
+              </div>
+              <span style="color:#A6AFA7">—</span>
+              <div class="time-wrap" style="flex:1;min-width:0">
+                <svg class="clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7V12L15.5 14"/></svg>
+                <div class="time-display" id="prefEndDisp" onclick="openTimePicker('pref')">12:00</div>
+              </div>
+            </div>
+          </div>
+
+          <button class="go-btn" id="goBtn" disabled>连接后台中…</button>
+          <div class="progress-wrap" id="progressWrap">
+            <div class="progress-label"><span id="progDesc">抢座中…</span><span id="progPct">0%</span></div>
+            <div class="progress-track"><div class="progress-fill" id="progFill" style="width:0%"></div></div>
+          </div>
+          <div class="status-line" id="statusLine">正在连接后台…</div>
+        </div>
+      </div>
+
+      <!-- ===== 页1b：直接预约 ===== -->
+      <div class="page">
+        <div class="section">
+          <div class="sec-title">直接预约</div>
+          <div class="dp-row">
+            <span class="wk-label">日期</span>
+            <div class="dtab on" data-d="today" onclick="dpSetDate('today')">今天</div>
+            <div class="dtab" data-d="next" onclick="dpSetDate('next')">明天</div>
+            <div class="dd" id="dpRoomDD" style="width:146px">
+              <div class="dd-btn" id="dpRoomDisp" onclick="ddToggle('dpRoomDD')">教材教参阅览专区</div>
+              <div class="dd-list" id="dpRoomDDList"></div>
+            </div>
+            <button class="export-btn" style="margin-left:auto" onclick="dpEnter()">刷新</button>
+          </div>
+          <div class="quota-line" id="quotaLine">今日已提交预约：<b id="quotaUsed">-</b> / <span id="quotaLimit">3</span> 次</div>
+        </div>
+        <div class="section" style="padding-top:0">
+          <div class="sec-title">座位表<span class="rec-count" id="dpCount"></span></div>
+          <div id="seatGrid" class="seat-grid"><div class="empty-hint">登录后自动加载</div></div>
+          <div class="dp-legend">
+            <span class="seat-cell seat-free" style="cursor:default;width:auto;padding:2px 10px">空闲·可点</span>
+            <span class="seat-cell seat-used" style="cursor:default;width:auto;padding:2px 10px">使用中</span>
+            <span class="seat-cell seat-off" style="cursor:default;width:auto;padding:2px 10px">不可约</span>
+          </div>
+        </div>
+        <div class="section" style="padding-top:0">
+          <div class="dp-picked" id="dpPicked">已选：未选择座位</div>
+          <div class="dp-timeslot" id="dpTimeslot">时间段：未选择</div>
+          <button class="go-btn dp-time-btn" onclick="openTimePicker('dp')">选择时间段</button>
+          <button class="go-btn dp-book-btn" id="dpBookBtn" disabled onclick="dpBook()">立即预约</button>
+          <div id="dpResult" class="dp-result"></div>
+        </div>
+      </div>
+
+      <!-- ===== 页2：我的预约 ===== -->
+      <div class="page">
+        <div class="section">
+          <div class="sec-title">生效中的预约</div>
+          <div id="activeBox"><div class="booking-card none">暂无生效中的预约</div></div>
+        </div>
+        <div class="section" style="padding-top:0">
+          <div class="sec-title">预约记录<span class="rec-count" id="recCount"></span></div>
+          <div class="record-list" id="recordList"><div class="empty-hint">登录后自动加载</div></div>
+        </div>
+        <div style="text-align:center;padding:0 18px 18px">
+          <button class="load-more" style="width:auto;padding:8px 26px;border-radius:8px;border:1.5px solid #DCE2DC;background:#fff" onclick="refreshHistory()">刷新列表</button>
+        </div>
+      </div>
+
+      <!-- ===== 页3：运行日志 ===== -->
+      <div class="page">
+        <div class="section" style="padding-bottom:6px">
+          <div class="sec-title">运行日志<button class="export-btn" onclick="exportCsv()">导出 CSV</button></div>
+        </div>
+        <div class="log-box" id="logBox"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    <div><b>·</b>账号密码仅在本机直接登录学校统一认证，不经过任何第三方服务器</div>
+    <div><b>·</b>每日限 3 次预约，无法赴约请及时取消（生效前 15 分钟截止），避免违约</div>
+  </div>
+
+  <!-- 帮助弹窗 -->
+  <div class="mask" id="helpMask" onclick="if(event.target===this)hideModal('helpMask')">
+    <div class="modal">
+      <h3>使用说明</h3>
+      <div class="mb">
+        <b>登录：</b>首次打开显示登录页，输入学号密码进入主界面。勾选“记住密码”会保存学号密码（下次自动填充）；勾选“自动登录”则启动程序后直接登录（自动包含记住密码）。<br>
+        <b>退出登录：</b>点击标题栏“已登录”徽标 → 确认退出。若之前勾选过“记住密码”，学号密码会保留；否则全部清空需重新输入。<br>
+        <b>自动预约：</b>勾选预定星期 → 为每天设置房间/座位/时间段/模式 → 点“开始挂机”，每晚 22:00 自动抢次日座位。<br>
+        <b>预约房间：</b>可预约图书馆全部开放区域（社科、自科、样本、教材教参、期刊报纸），通过下拉菜单为每个星期独立选择。<br>
+        <b>预约时间：</b>开始时间 08:00–21:30，结束时间 08:30–22:00（最短 30 分钟，22:00 闭馆）。今天 06:00–22:00 可约当天；22:00–23:00 可约明天；23:00 后关闭。<br>
+        <b>直接预约：</b>进入页面自动加载座位表（绿=空闲、黄=使用中、灰=不可约），点绿色座位 → 弹窗选择时间段（先选开始再选结束）→ 立即预约。<br>
+        <b>挂机与托盘：</b>挂机后配置区锁定；关闭窗口最小化到系统托盘继续挂机，托盘图标单击恢复窗口，右键退出。<br>
+        <b>违约红线：</b>预约后 30 分钟内须刷卡签到；取消须在生效前 15 分钟前；一学期违约 7 次进黑名单 7 天。
+      </div>
+      <div class="modal-actions"><button onclick="hideModal('helpMask')">知道了</button></div>
+    </div>
+  </div>
+
+  <!-- 退出登录确认 -->
+  <div class="mask" id="logoutMask">
+    <div class="modal">
+      <h3>是否退出登录？</h3>
+      <div class="mb" style="margin-top:8px;color:#D9534F">退出后将清空登录状态与全部本地数据（账号密码、星期方案），并回到登录页。</div>
+      <div class="modal-actions">
+        <button onclick="hideModal('logoutMask')">否</button>
+        <button class="primary" onclick="doLogout()">是</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 取消预约确认 -->
+  <div class="mask" id="cancelMask">
+    <div class="modal">
+      <h3>确认取消预约</h3>
+      <div class="mb" id="cancelInfo"></div>
+      <div class="mb" style="margin-top:8px;color:#D9534F">取消后该时段座位将被释放，确认要取消吗？</div>
+      <div class="modal-actions">
+        <button onclick="hideModal('cancelMask')">返 回</button>
+        <button class="primary" onclick="doCancel()">确认取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 取消挂机确认 -->
+  <div class="mask" id="stopMask">
+    <div class="modal">
+      <h3>取消挂机</h3>
+      <div class="mb" style="margin-top:8px;color:#D9534F">取消后将不再于 22:00 自动抢座，确认要取消吗？</div>
+      <div class="modal-actions">
+        <button onclick="hideModal('stopMask')">返 回</button>
+        <button class="primary" onclick="doStopWatch()">确认取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 时间选择弹窗 -->
+  <div class="mask" id="timePickMask">
+    <div class="modal timepick">
+      <h3 id="tpTitle">选择时间段</h3>
+      <div class="tp-sec">
+        <div class="tp-label">开始时间 <span class="tp-range" id="tpStartRange"></span></div>
+        <div class="tp-grid" id="tpStartGrid"></div>
+      </div>
+      <div class="tp-sec">
+        <div class="tp-label">结束时间 <span class="tp-range" id="tpEndRange"></span></div>
+        <div class="tp-grid" id="tpEndGrid"></div>
+      </div>
+      <div class="modal-actions">
+        <button onclick="hideModal('timePickMask')">取 消</button>
+        <button class="primary-ok" onclick="tpConfirm()">完 成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 房间选择已改为内联下拉（见页面 .dd 组件） -->
+
+<script>
+let API = null;
+const api = () => API;
+const $ = id => document.getElementById(id);
+const WEEKS = ["一","二","三","四","五","六","日"];
+
+let cfg = null;
+let curTab = null;
+let watching = false, grabbing = false, loggedIn = false;
+let cancelTarget = null;
+
+/* 房间 */
+let rooms = [];
+let planRoom = 7, dpRoom = 7;
+
+/* 时间 */
+let planTimes = { start: "08:00", end: "12:00" };
+let prefTimes = { start: "08:00", end: "12:00" };
+let dpTimes = { start: null, end: null };
+let dpStartOpts = [], dpEndOpts = [];
+
+/* 时间弹窗状态 */
+let tpMode = null;            // plan | pref | dp
+let tpStart = null, tpEnd = null;
+let tpStartOpts = [], tpEndOpts = [];
+
+/* 直接预约 */
+let dpDate = null, dpSeat = null;
+
+/* ================= 工具 ================= */
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
+function fmt2(m){ return String(Math.floor(m/60)).padStart(2,"0") + ":" + String(m%60).padStart(2,"0"); }
+function hhmm(str){ const m = String(str).match(/^(\d{1,2})[:：](\d{2})$/); return m ? (+m[1])*60 + (+m[2]) : -1; }
+function sText(v){
+  if (v === null || v === undefined) return "-";
+  const sv = String(v);
+  if (/^\d{1,2}[:：]\d{2}$/.test(sv)) return sv;
+  const n = parseInt(sv, 10);
+  if (!isNaN(n)) return fmt2(n);
+  return sv;
+}
+function nowTime(){ const d = new Date(); return [d.getHours(),d.getMinutes(),d.getSeconds()].map(x=>String(x).padStart(2,"0")).join(":"); }
+function pad(x){ return String(x).padStart(2,"0"); }
+function genTimeOpts(lo, hi){
+  const out = [];
+  for (let t = lo; t <= hi; t += 30) out.push({ text: fmt2(t), val: fmt2(t) });
+  return out;
+}
+function b64d(s){
+  try { return decodeURIComponent(escape(atob(s))); }
+  catch (e) { try { return atob(s); } catch (e2) { return ""; } }
+}
+function showModal(id){ $(id).classList.add("show"); }
+function hideModal(id){ $(id).classList.remove("show"); }
+
+/* ================= 登录页 ================= */
+function showLoginPage(){ $("loginPage").classList.add("show"); }
+function hideLoginPage(){ $("loginPage").classList.remove("show"); }
+function loginErr(msg, isErr){
+  const el = $("loginErr");
+  el.textContent = msg || "";
+  el.style.color = isErr === false ? "#2E8B57" : "#D9534F";
+}
+function togglePw(){
+  const p = $("pwd");
+  const show = p.type === "password";
+  p.type = show ? "text" : "password";
+  $("eyeOpen").style.display = show ? "" : "none";
+  $("eyeOff").style.display = show ? "none" : "";
+}
+function toHalfWidth(v){
+  return v.replace(/[Ａ-Ｚａ-ｚ０-９：．！？＂＃＄％＆＠]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+}
+function normalizePwd(){
+  const p = $("pwd");
+  const v = toHalfWidth(p.value).replace(/[^\x21-\x7E]/g, "");   // 仅允许英文字符
+  if (v !== p.value) p.value = v;
+}
+function normalizeStuid(){
+  const el = $("stuid");
+  const v = toHalfWidth(el.value).replace(/[^0-9]/g, "");        // 仅允许数字
+  if (v !== el.value) el.value = v;
+}
+
+async function doLogin(){
+  const A = api();
+  if (!A) { loginErr("后端未就绪，请稍后重试"); return; }
+  const id = $("stuid").value.trim(), pw = $("pwd").value;
+  if (!id || !pw) { loginErr("请填写学号和密码"); return; }
+  const remember = $("swRemember").classList.contains("on");
+  const autoLogin = $("swAutoLogin").classList.contains("on");
+  const btn = $("loginBtn");
+  btn.disabled = true; btn.textContent = "登录中…";
+  loginErr("正在登录统一认证…", false);
+  let r;
+  try { r = await A.login(id, pw, remember, autoLogin); }
+  catch (e) { r = { ok: false, message: "登录异常：" + e }; }
+  btn.disabled = false; btn.textContent = "登 录";
+  if (!r.ok) { loginErr("× " + r.message); return; }
+  loggedIn = true;
+  loginErr("");
+  hideLoginPage();
+  setLoginBadge(true);
+  try { cfg = await A.get_config(); } catch (e) {}
+  setStatus("登录成功！请勾选预定星期、设置每天方案，然后点“开始挂机”");
+  pushLocal("登录成功，会话已建立");
+  loadRooms();
+  setButton(); lockConfig();
+  refreshHistory();
+}
+
+/* ================= 退出登录 ================= */
+function askLogout(){
+  if (!loggedIn) return;
+  showModal("logoutMask");
+}
+async function doLogout(){
+  hideModal("logoutMask");
+  const A = api();
+  let remembered = false;
+  if (A) { try { const r0 = await A.logout(); remembered = !!(r0 && r0.remembered); } catch (e) {} }
+  // 前端彻底重置（记住密码时保留登录页的学号密码与勾选）
+  const keepId = remembered ? $("stuid").value : "";
+  const keepPw = remembered ? $("pwd").value : "";
+  cfg = { student_id: "", password: "", remember_password: false, auto_login: false, remember_id: false, weekdays: [], plans: {} };
+  document.querySelectorAll(".wk.on").forEach(e => e.classList.remove("on"));
+  curTab = null;
+  planTimes = { start: "08:00", end: "12:00" };
+  prefTimes = { start: "08:00", end: "12:00" };
+  dpTimes = { start: null, end: null };
+  dpStartOpts = []; dpEndOpts = [];
+  dpDate = null; dpSeat = null;
+  dfResetDp();
+  rooms = []; planRoom = 7; dpRoom = 7;
+  loggedIn = false; watching = false; grabbing = false;
+  $("stuid").value = keepId;
+  $("pwd").value = keepPw;
+  if (!remembered){
+    $("swRemember").classList.remove("on");
+    $("swAutoLogin").classList.remove("on");
+  }
+  $("logBox").innerHTML = "";
+  $("seatGrid").innerHTML = '<div class="empty-hint">登录后自动加载</div>';
+  $("dpCount").textContent = "";
+  $("quotaUsed").textContent = "-";
+  $("activeBox").innerHTML = '<div class="booking-card none">暂无生效中的预约</div>';
+  $("recordList").innerHTML = '<div class="empty-hint">登录后自动加载</div>';
+  $("recCount").textContent = "";
+  fillRooms([]);
+  refreshWeekState(); rebuildTabs(); loadPlanInputs(); lockConfig(); setButton();
+  setLoginBadge(false);
+  setStatus("已退出登录");
+  showLoginPage();
+}
+
+/* ================= 徽标 ================= */
+function setLoginBadge(on){
+  const b = $("loginBadge");
+  b.textContent = on ? "已登录" : "未登录";
+  b.classList.toggle("on", !!on);
+}
+
+/* ================= 时间选择弹窗 ================= */
+function openTimePicker(mode){
+  if (watching || grabbing) { setStatus("挂机中不可修改时间", true); return; }
+  if (mode === "dp"){
+    if (!dpSeat) { dpShowResult(false, "请先点一个空闲座位"); return; }
+    if (!dpStartOpts.length) { dpShowResult(false, "该座位暂无可约时段"); return; }
+  }
+  tpMode = mode;
+  tpStart = null; tpEnd = null;
+  if (mode === "plan"){
+    tpStartOpts = genTimeOpts(480, 1290);
+    tpStart = planTimes.start; tpEnd = planTimes.end;
+    $("tpTitle").textContent = "选择预约时间段";
+  } else if (mode === "pref"){
+    tpStartOpts = genTimeOpts(480, 1290);
+    tpStart = prefTimes.start; tpEnd = prefTimes.end;
+    $("tpTitle").textContent = "选择偏好时间段";
+  } else {
+    tpStartOpts = dpStartOpts.slice();
+    tpStart = dpTimes.start; tpEnd = dpTimes.end;
+    $("tpTitle").textContent = "选择时间段";
+  }
+  $("tpStartRange").textContent = "（" + (tpStartOpts.length ? tpStartOpts[0].text + " – " + tpStartOpts[tpStartOpts.length-1].text : "暂无可选") + "）";
+  renderStartGrid();
+  tpEndOpts = [];
+  if (tpStart) {
+    if (mode === "dp") tpLoadEnds(tpStart);
+    else { tpEndOpts = genTimeOpts(Math.max(hhmm(tpStart) + 30, 510), 1320); renderEndGrid(); }
+  } else {
+    renderEndGrid();
+  }
+  showModal("timePickMask");
+}
+function renderStartGrid(){
+  const grid = $("tpStartGrid");
+  if (!tpStartOpts.length){
+    grid.innerHTML = '<div class="tp-empty">暂无可选时段（可能未开放或已约满）</div>';
+    return;
+  }
+  grid.innerHTML = tpStartOpts.map(o =>
+    '<div class="tp-btn' + (String(tpStart) === String(o.val) ? " on" : "") +
+    '" onclick="tpPickStart(\'' + esc(o.val) + '\')">' + esc(o.text) + '</div>'
+  ).join("");
+}
+function renderEndGrid(){
+  const grid = $("tpEndGrid");
+  if (!tpStart){
+    grid.innerHTML = '<div class="tp-empty">请先选择开始时间</div>';
+    $("tpEndRange").textContent = "";
+    return;
+  }
+  $("tpEndRange").textContent = "（" + sText(tpStart) + " 之后 – 22:00）";
+  if (!tpEndOpts.length){
+    grid.innerHTML = '<div class="tp-empty">暂无可选结束时段</div>';
+    return;
+  }
+  grid.innerHTML = tpEndOpts.map(o =>
+    '<div class="tp-btn' + (String(tpEnd) === String(o.val) ? " on" : "") +
+    '" onclick="tpPickEnd(\'' + esc(o.val) + '\')">' + esc(o.text) + '</div>'
+  ).join("");
+}
+async function tpLoadEnds(startVal){
+  $("tpEndGrid").innerHTML = '<div class="tp-empty">获取结束时段…</div>';
+  $("tpEndRange").textContent = "";
+  const A = api();
+  let ends = [];
+  if (A && dpSeat){
+    try {
+      const r = await A.direct_ends(dpSeat.id, startVal, dpDate);
+      if (r.ok) ends = (r.ends || []).map(x => ({ text: x.text, val: x.val }));
+    } catch (e) {}
+  }
+  tpEndOpts = ends;
+  renderEndGrid();
+}
+function tpPickStart(v){
+  tpStart = v;
+  tpEnd = null;
+  renderStartGrid();
+  if (tpMode === "dp"){ tpLoadEnds(v); return; }
+  tpEndOpts = genTimeOpts(Math.max(hhmm(v) + 30, 510), 1320);
+  renderEndGrid();
+}
+function tpPickEnd(v){
+  tpEnd = v;
+  renderEndGrid();
+}
+function tpConfirm(){
+  if (!tpStart){ setStatus("请先选择开始时间", true); return; }
+  if (!tpEnd){ setStatus("请选择结束时间", true); return; }
+  if (tpMode === "plan"){
+    planTimes = { start: sText(tpStart), end: sText(tpEnd) };
+    $("startTimeDisp").textContent = planTimes.start;
+    $("endTimeDisp").textContent = planTimes.end;
+    readPlanInputs();
+  } else if (tpMode === "pref"){
+    prefTimes = { start: sText(tpStart), end: sText(tpEnd) };
+    $("prefStartDisp").textContent = prefTimes.start;
+    $("prefEndDisp").textContent = prefTimes.end;
+    readPlanInputs();
+  } else {
+    dpTimes = { start: tpStart, end: tpEnd };
+    dpMarkTimeslot();
+    dpShowResult(true, "");
+    $("dpResult").className = "dp-result";
+  }
+  hideModal("timePickMask");
+}
+function dpMarkTimeslot(){
+  const ok = dpTimes.start && dpTimes.end;
+  $("dpTimeslot").textContent = ok
+    ? "时间段：" + sText(dpTimes.start) + " – " + sText(dpTimes.end)
+    : "时间段：未选择";
+  $("dpBookBtn").disabled = !(dpSeat && ok);
+}
+
+/* ================= 登录页选项 ================= */
+function toggleLoginOpt(kind){
+  const sw = kind === "remember" ? $("swRemember") : $("swAutoLogin");
+  sw.classList.toggle("on");
+  if (kind === "auto"){
+    // 自动登录必须记住密码
+    if (sw.classList.contains("on")) $("swRemember").classList.add("on");
+  } else {
+    // 取消记住密码则同时取消自动登录
+    if (!sw.classList.contains("on")) $("swAutoLogin").classList.remove("on");
+  }
+}
+
+/* ================= 自定义下拉 ================= */
+function ddToggle(id){
+  if (watching || grabbing) return;
+  const dd = $(id);
+  const willOpen = !dd.classList.contains("open");
+  document.querySelectorAll(".dd.open").forEach(e => e.classList.remove("open"));
+  if (willOpen){
+    if (id === "roomDD") renderRoomDD("roomDD", "roomDDList", planRoom, "plan");
+    else renderRoomDD("dpRoomDD", "dpRoomDDList", dpRoom, "dp");
+    dd.classList.add("open");
+  }
+}
+function renderRoomDD(ddId, listId, cur, kind){
+  $(listId).innerHTML = rooms.length
+    ? rooms.map(r => '<div class="dd-item' + (r.id == cur ? " on" : "") +
+        '" onclick="pickRoom(' + r.id + ',\'' + kind + '\')">' + esc(r.name) + '</div>').join("")
+    : '<div class="dd-item">登录后加载房间列表</div>';
+}
+document.addEventListener("click", e => {
+  if (!e.target.closest(".dd")) document.querySelectorAll(".dd.open").forEach(x => x.classList.remove("open"));
+});
+function pickRoom(id, kind){
+  const r0 = rooms.find(r => r.id == id);
+  const name = r0 ? r0.name : ("房间 " + id);
+  if (kind === "dp"){
+    dpRoom = id;
+    $("dpRoomDisp").textContent = name;
+    dpTimes = { start: null, end: null };
+    dpMarkTimeslot();
+    dpQuery();
+  } else {
+    planRoom = id;
+    $("roomDisp").textContent = name;
+    readPlanInputs();
+  }
+  document.querySelectorAll(".dd.open").forEach(x => x.classList.remove("open"));
+}
+function fillRooms(list){
+  rooms = (list && list.length) ? list : [{ id: 7, name: "教材教参阅览专区" }];
+  if (!rooms.some(r => r.id == planRoom)) planRoom = rooms[0].id;
+  if (!rooms.some(r => r.id == dpRoom)) dpRoom = rooms[0].id;
+  const rp = rooms.find(r => r.id == planRoom), rd = rooms.find(r => r.id == dpRoom);
+  $("roomDisp").textContent = rp ? rp.name : "教材教参阅览专区";
+  $("dpRoomDisp").textContent = rd ? rd.name : "教材教参阅览专区";
+}
+async function loadRooms(){
+  const A = api(); if (!A) return;
+  try {
+    const r = await A.get_rooms();
+    if (r.ok && r.rooms && r.rooms.length){
+      fillRooms(r.rooms);
+      loadPlanInputs();
+    }
+  } catch (e) {}
+}
+
+/* ================= 导航 ================= */
+document.querySelectorAll(".nav-item").forEach(el => el.addEventListener("click", () => {
+  document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("on"));
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("on"));
+  el.classList.add("on");
+  document.querySelectorAll(".page")[+el.dataset.page].classList.add("on");
+  if (el.dataset.page === "1") dpEnter();
+  if (el.dataset.page === "2") refreshHistory();
+}));
+
+/* ================= 直接预约 ================= */
+function dpTimeAllowed(d){
+  const h = new Date().getHours();
+  if (d === "today") return h >= 6 && h < 22;
+  return h === 22;
+}
+function dpWindowHint(d){
+  const h = new Date().getHours();
+  if (d === "today"){
+    if (h >= 22) return "今天的预约通道已关闭（06:00–22:00，图书馆 22:00 闭馆）";
+    return "今天 06:00 起开放当日预约";
+  }
+  if (h < 6 || h >= 23) return "次日预约通道已关闭（仅 22:00–23:00 开放）";
+  return "明天的座位今晚 22:00–23:00 开放预约";
+}
+function dpMarkDate(){
+  document.querySelectorAll("[data-d]").forEach(e => e.classList.toggle("on", e.dataset.d === dpDate));
+}
+function dfResetDp(){
+  dpPickedReset();
+  dpTimes = { start: null, end: null };
+  dpMarkTimeslot();
+  dpClearResult();
+}
+function dpPickedReset(){
+  $("dpPicked").textContent = "已选：未选择座位";
+}
+function dpSetDate(d){
+  if (!dpTimeAllowed(d)) { setStatus(dpWindowHint(d), true); return; }
+  dpDate = d;
+  dpMarkDate();
+  dpSeat = null;
+  dpStartOpts = [];
+  dfResetDp();
+  dpQuery();
+}
+function dpEnter(){
+  dpSeat = null;
+  dpStartOpts = [];
+  dfResetDp();
+  if (dpTimeAllowed("today")) dpDate = "today";
+  else if (dpTimeAllowed("next")) dpDate = "next";
+  else dpDate = null;
+  dpMarkDate();
+  if (!dpDate){
+    $("dpCount").textContent = "";
+    $("seatGrid").innerHTML = '<div class="empty-hint">当前非预约时段：今天 06:00–22:00 可约当天；22:00–23:00 可约明天；23:00 后关闭</div>';
+    return;
+  }
+  dpQuery();
+}
+async function dpQuery(){
+  const A = api();
+  if (!A) { setStatus("后端未就绪，请稍候", true); return; }
+  if (!loggedIn) { $("seatGrid").innerHTML = '<div class="empty-hint">请先登录</div>'; return; }
+  if (!dpDate) { dpEnter(); return; }
+  $("seatGrid").innerHTML = '<div class="empty-hint">查询中…</div>';
+  $("dpCount").textContent = "";
+  const r = await A.direct_query(dpDate, dpRoom);
+  if (!r.ok){
+    if (r.dead) { sessionDead(); return; }
+    $("seatGrid").innerHTML = '<div class="empty-hint">× ' + esc(r.message) + '</div>';
+    return;
+  }
+  const seats = r.seats;
+  const freeN = seats.filter(x => x.free).length;
+  $("dpCount").textContent = "共 " + seats.length + " 座 · 空闲 " + freeN;
+  if (!seats.length){ $("seatGrid").innerHTML = '<div class="empty-hint">无座位数据</div>'; return; }
+  $("seatGrid").innerHTML = seats.map(x => {
+    const cls = x.free ? "seat-free" : (x.status === "正在使用中" ? "seat-used" : "seat-off");
+    const click = x.free ? ' onclick="dpPick(' + x.id + ',\'' + esc(x.no) + '\')"' : "";
+    return '<div class="seat-cell ' + cls + '"' + click + ' title="' + esc(x.status) + '">' + esc(x.no) + '</div>';
+  }).join("");
+}
+async function dpPick(id, no){
+  const A = api(); if (!A) return;
+  dpSeat = { id: id, no: no };
+  dpTimes = { start: null, end: null };
+  dpStartOpts = [];
+  dpClearResult();
+  $("dpPicked").textContent = "已选：" + no + "号座位";
+  $("dpTimeslot").textContent = "时间段：获取中…";
+  $("dpBookBtn").disabled = true;
+  const r = await A.direct_slots(id, dpDate);
+  dpStartOpts = (r.ok ? (r.starts || []) : []).map(x => ({ text: x.text, val: x.val }));
+  $("dpTimeslot").textContent = dpStartOpts.length ? "时间段：未选择" : "时间段：暂无可约时段";
+}
+function dpShowResult(ok, msg){
+  const el = $("dpResult");
+  if (!msg){ el.className = "dp-result"; el.textContent = ""; return; }
+  el.className = "dp-result " + (ok ? "ok" : "err");
+  el.textContent = (ok ? "√ " : "× ") + msg;
+}
+function dpClearResult(){
+  const el = $("dpResult");
+  el.className = "dp-result";
+  el.textContent = "";
+}
+async function dpBook(){
+  if (!dpSeat){ dpShowResult(false, "请先选择一个空闲座位"); return; }
+  if (!dpTimes.start || !dpTimes.end){ dpShowResult(false, "请先选择时间段"); return; }
+  const A = api(); if (!A) return;
+  const btn = $("dpBookBtn");
+  btn.disabled = true; btn.textContent = "提交中…";
+  const r = await A.direct_book(dpSeat.id, dpDate, dpTimes.start, dpTimes.end);
+  btn.textContent = "立即预约";
+  btn.disabled = false;
+  if (r.dead){ sessionDead(); return; }
+  if (r.ok){
+    dpShowResult(true, "预约成功！" + (r.message || "") + " · " + dpSeat.no + "号座位（" +
+      (dpDate === "next" ? "明天" : "今天") + " " + sText(dpTimes.start) + "–" + sText(dpTimes.end) + "）");
+    pushLocal("√ 直接预约成功：" + (r.message || "") + "（" + dpDate + "）");
+    setStatus("√ 预约成功！" + (r.message || ""));
+    dpTimes = { start: null, end: null };
+    dpMarkTimeslot();
+    dpQuery();
+    refreshHistory();
+  } else {
+    dpShowResult(false, "预约失败：" + r.message);
+    setStatus("× " + r.message, true);
+    dpQuery();
+  }
+}
+function sessionDead(){
+  loggedIn = false; watching = false;
+  setLoginBadge(false);
+  setButton(); lockConfig();
+  showLoginPage();
+  loginErr("登录态已失效，请重新登录");
+  pushLocal("登录态失效，请重新登录");
+}
+
+/* ================= 星期 ================= */
+document.querySelectorAll(".wk").forEach(el => el.addEventListener("click", () => {
+  if (watching || grabbing) return;
+  el.classList.toggle("on");
+  if (cfg) cfg.weekdays = selectedWeeks();
+  readPlanInputs();
+  refreshWeekState(); rebuildTabs(); loadPlanInputs();
+}));
+function selectedWeeks(){ return [...document.querySelectorAll(".wk.on")].map(e => e.dataset.w); }
+function refreshWeekState(){
+  const none = selectedWeeks().length === 0 && loggedIn;
+  $("weekErr").classList.toggle("show", none);
+}
+
+/* ================= 方案 ================= */
+function rebuildTabs(){
+  const tabs = $("dayTabs");
+  tabs.querySelectorAll(".dtab").forEach(t => t.remove());
+  const weeks = selectedWeeks();
+  const order = WEEKS.filter(w => weeks.includes(w));
+  if (!order.includes(curTab)) curTab = order[0] || null;
+  for (const w of order){
+    const d = document.createElement("div");
+    d.className = "dtab" + (w === curTab ? " on" : "");
+    d.dataset.t = w;
+    d.textContent = "周" + w;
+    d.addEventListener("click", () => switchTab(w));
+    tabs.appendChild(d);
+  }
+  $("noTabHint").style.display = order.length ? "none" : "";
+}
+function defaultPlan(){
+  return { no: "", start: "08:00", end: "12:00", room: 7,
+           accept_other: false, accept_seat: false, accept_time: false,
+           pref_start: "08:00", pref_end: "12:00" };
+}
+function planOf(tab){
+  if (!cfg.plans[tab]) cfg.plans[tab] = defaultPlan();
+  return cfg.plans[tab];
+}
+function readPlanInputs(){
+  if (!curTab || !cfg) return;
+  const p = planOf(curTab);
+  p.no = $("seatNo").value.trim();
+  p.room = planRoom;
+  p.start = planTimes.start;
+  p.end = planTimes.end;
+  p.accept_other = $("rFlex").classList.contains("on");
+  p.accept_seat = $("swSeat").classList.contains("on");
+  p.accept_time = $("swTime").classList.contains("on");
+  p.accept_start = p.accept_time;   // 兼容旧字段
+  p.accept_end = p.accept_time;
+  p.pref_start = prefTimes.start;
+  p.pref_end = prefTimes.end;
+}
+function loadPlanInputs(){
+  const hasTab = !!curTab && !watching && !grabbing && loggedIn;
+  const dispIds = ["seatNo", "roomDisp", "startTimeDisp", "endTimeDisp", "prefStartDisp", "prefEndDisp"];
+  dispIds.forEach(id => { if ($(id)) $(id).classList.toggle("disabled", !hasTab); });
+  if (!hasTab) return;
+  const p = planOf(curTab);
+  $("seatNo").value = p.no || "";
+  planRoom = p.room || 7;
+  planTimes = { start: p.start || "08:00", end: p.end || "12:00" };
+  prefTimes = { start: p.pref_start || "08:00", end: p.pref_end || "12:00" };
+  // 兼容旧配置：旧版 accept_start/accept_end 任一开启即视为接受不同时间
+  let acceptT = p.accept_time;
+  if (acceptT === undefined) acceptT = !!(p.accept_start || p.accept_end);
+  $("startTimeDisp").textContent = planTimes.start;
+  $("endTimeDisp").textContent = planTimes.end;
+  $("prefStartDisp").textContent = prefTimes.start;
+  $("prefEndDisp").textContent = prefTimes.end;
+  fillRooms(rooms);
+  setMode(!!p.accept_other, true);
+  $("swSeat").classList.toggle("on", !!p.accept_seat);
+  $("swTime").classList.toggle("on", !!acceptT);
+  $("prefRow").style.display = (!!p.accept_other && !!acceptT) ? "flex" : "none";
+}
+function switchTab(tab){
+  if (tab === curTab) return;
+  readPlanInputs();
+  curTab = tab;
+  rebuildTabs();
+  loadPlanInputs();
+}
+function setMode(flex, fromLoad){
+  $("rFlex").classList.toggle("on", flex);
+  $("rStrict").classList.toggle("on", !flex);
+  $("flexSwitches").style.display = flex ? "flex" : "none";
+  $("prefRow").style.display = (flex && $("swTime").classList.contains("on")) ? "flex" : "none";
+  if (!fromLoad && curTab && cfg) planOf(curTab).accept_other = flex;
+}
+function toggleSwitch(id){
+  $(id).classList.toggle("on");
+  if (id === "swTime") $("prefRow").style.display = $("swTime").classList.contains("on") ? "flex" : "none";
+  if (curTab && cfg){
+    const p = planOf(curTab);
+    p.accept_seat = $("swSeat").classList.contains("on");
+    p.accept_time = $("swTime").classList.contains("on");
+    p.accept_start = p.accept_time;
+    p.accept_end = p.accept_time;
+  }
+}
+
+/* ================= 日志 ================= */
+function pushLog(item){
+  const box = $("logBox");
+  const d = document.createElement("div");
+  d.innerHTML = '<span class="t">[' + item.t + ']</span><span class="' + item.level + '">' + esc(item.msg) + "</span>";
+  box.appendChild(d);
+  box.scrollTop = box.scrollHeight;
+}
+function pushLocal(msg){ pushLog({ t: nowTime(), level: "info", msg }); }
+function exportCsv(){ if (api()) api().export_csv(); }
+
+/* ================= 抢座状态 ================= */
+window.pushLog = pushLog;
+window.onGrabStart = () => {
+  grabbing = true;
+  $("progressWrap").classList.add("show");
+  setProgress(0, 1, "抢座中…");
+  setButton();
+};
+window.onGrabProgress = d => setProgress(d.done, d.total, d.desc);
+window.onGrabEnd = d => {
+  grabbing = false;
+  $("progressWrap").classList.remove("show");
+  if (d && d.message) setStatus(d.ok ? "√ " + d.message : ("× " + (d.message || "").split("|").pop()), !d.ok);
+  setButton();
+  refreshHistory();
+};
+function setProgress(done, total, desc){
+  const pct = Math.min(100, Math.round(done * 100 / Math.max(1, total)));
+  $("progFill").style.width = pct + "%";
+  $("progPct").textContent = pct + "%";
+  $("progDesc").textContent = "抢座中 · " + (desc || "");
+}
+function setStatus(text, isErr){
+  const el = $("statusLine");
+  el.textContent = text;
+  el.classList.toggle("err", !!isErr);
+}
+
+/* ================= 挂机锁定 ================= */
+function lockConfig(){
+  const locked = watching || grabbing;
+  document.querySelectorAll(".wk").forEach(el => {
+    el.style.pointerEvents = locked ? "none" : "";
+    el.style.opacity = locked ? ".45" : "1";
+  });
+  ["rStrict","rFlex","swSeat","swTime"].forEach(id => {
+    $(id).style.pointerEvents = locked ? "none" : "";
+    $(id).style.opacity = locked ? ".45" : "1";
+  });
+  $("dayTabs").style.pointerEvents = locked ? "none" : "";
+  $("dayTabs").style.opacity = locked ? ".45" : "1";
+  loadPlanInputs();
+}
+
+/* ================= 主按钮 ================= */
+function setButton(){
+  const b = $("goBtn");
+  b.classList.toggle("stop", grabbing || watching);
+  lockConfig();
+  if (grabbing){ b.textContent = "抢座中…（点此停止）"; b.disabled = false; return; }
+  if (watching){ b.textContent = "取消挂机"; b.disabled = false; return; }
+  b.textContent = "开始挂机"; b.disabled = false;
+}
+$("goBtn").addEventListener("click", async () => {
+  const A = api();
+  if (!A){ setStatus("后端未就绪，请稍候 2 秒再点", true); return; }
+  if (grabbing){ await A.stop_grab(); return; }
+  if (watching){ showModal("stopMask"); return; }
+
+  if (!loggedIn){ showLoginPage(); return; }
+  refreshWeekState();
+  if (selectedWeeks().length === 0){ setStatus("请至少选择一个预定星期，否则无法抢座", true); return; }
+  if (hhmm(planTimes.start) < 0 || hhmm(planTimes.end) < 0){ setStatus("请选择开始/结束时间", true); return; }
+  if (hhmm(planTimes.start) >= hhmm(planTimes.end)){ setStatus("结束时间必须晚于开始时间", true); return; }
+  if (hhmm(planTimes.end) > 22 * 60){ setStatus("结束时间最晚不超过 22:00", true); return; }
+
+  readPlanInputs();
+  const sv = await A.save_config(JSON.stringify(cfg));
+  if (!sv.ok){ setStatus("× " + sv.message, true); return; }
+  const w = await A.start_watch();
+  if (!w.ok){ setStatus("× " + w.message, true); return; }
+  watching = true;
+  pushLocal("已挂机，等待 22:00 自动开抢（22:00–23:00 窗口内启动则立即开抢）");
+  updateStatusLoop();
+});
+function switchPage(i){ document.querySelectorAll(".nav-item")[i].click(); }
+
+/* ================= 停止挂机 ================= */
+async function doStopWatch(){
+  hideModal("stopMask");
+  if (!api() || !watching) return;
+  await api().stop_watch();
+  watching = false;
+  pushLocal("已停止挂机");
+  setStatus("已停止挂机 · 点上方按钮重新挂机");
+  setButton();
+  updateStatusLoop();
+}
+
+/* ================= 状态行 ================= */
+function updateStatusLoop(){
+  if (window.__statusTimer) clearInterval(window.__statusTimer);
+  window.__statusTimer = setInterval(() => {
+    const now = new Date();
+    const open = new Date(now); open.setHours(22, 0, 0, 0);
+    if (now > open) open.setDate(open.getDate() + 1);
+    const left = open - now;
+    const hh = Math.floor(left / 3600000), mm = Math.floor(left % 3600000 / 60000), ss = Math.floor(left % 60000 / 1000);
+    const wk = "日一二三四五六"[open.getDay() === 0 ? 6 : open.getDay() - 1];
+    const hits = selectedWeeks();
+    let head;
+    if (grabbing) head = "抢座进行中 · 方案执行请看进度条与日志";
+    else if (!loggedIn) head = "";
+    else if (!watching) head = "已登录 · 设置好方案后点“开始挂机”";
+    else if (hits.length && !hits.includes(wk)) head = "已挂机 · 明天(周" + wk + ")不在预定星期，今晚自动跳过 · 距下次窗口 " + pad(hh) + ":" + pad(mm) + ":" + pad(ss);
+    else head = "已挂机 · 下次开抢 " + (open.getMonth() + 1) + "-" + String(open.getDate()).padStart(2, "0") + " 22:00（周" + wk + "） · 倒计时 " + pad(hh) + ":" + pad(mm) + ":" + pad(ss);
+    if (!grabbing && head) setStatus(head);
+    setButton();
+  }, 1000);
+}
+
+/* ================= 我的预约 ================= */
+async function refreshHistory(){
+  const A = api(); if (!A || !loggedIn) return;
+  const r = await A.get_history();
+  if (!r.ok){ pushLocal("拉取预约记录失败：" + r.message); return; }
+  window.renderHistory(r);
+}
+window.renderHistory = function(r){
+  if (r.used_today !== undefined){
+    $("quotaUsed").textContent = r.used_today;
+    $("quotaLimit").textContent = r.daily_limit || 3;
+    $("quotaLine").classList.toggle("warn", r.used_today >= (r.daily_limit || 3));
+  }
+  const ab = $("activeBox");
+  if (r.active && r.active.length){
+    ab.innerHTML = r.active.map(b =>
+      '<div class="booking-card"><div class="booking-info"><div class="booking-time">' +
+      esc(b.time) + '<span class="chip">已预约</span></div><div class="booking-meta">' +
+      esc(b.place) + '</div></div><button class="cancel-btn" data-id="' + b.id + '">取消预约</button></div>'
+    ).join("");
+    ab.querySelectorAll(".cancel-btn").forEach(btn =>
+      btn.addEventListener("click", () => askCancel(btn.dataset.id, btn.closest(".booking-card").innerText)));
+  } else {
+    ab.innerHTML = '<div class="booking-card none">暂无生效中的预约</div>';
+  }
+  $("recCount").textContent = "近一周 " + (r.records ? r.records.length : 0) + " 条";
+  const rl = $("recordList");
+  if (r.records && r.records.length){
+    rl.innerHTML = r.records.map(b => {
+      const st = b.status || "";
+      const cls = st === "已预约" ? "st-active" : st === "已完成" ? "st-done" : st === "已取消" ? "st-cancel" : /违/.test(st) ? "st-bad" : "st-done";
+      return '<div class="rec-row"><div class="rec-main"><div class="rec-time">' + esc(b.time) +
+        '</div><div class="rec-meta">' + esc(b.place) + '</div></div><span class="rec-status ' + cls + '">' + esc(st || "未知") + "</span></div>";
+    }).join("");
+  } else {
+    rl.innerHTML = '<div class="empty-hint">暂无记录</div>';
+  }
+};
+function askCancel(id, infoText){
+  cancelTarget = id;
+  $("cancelInfo").textContent = infoText.trim().replace(/\s+/g, " ").slice(0, 120);
+  showModal("cancelMask");
+}
+async function doCancel(){
+  hideModal("cancelMask");
+  if (!cancelTarget || !api()) return;
+  const r = await api().cancel_booking(cancelTarget);
+  cancelTarget = null;
+  if (!r.ok) setStatus("× " + r.message, true);
+  refreshHistory();
+}
+
+/* ================= 初始化 ================= */
+async function init(){
+  const waitApi = () => new Promise(resolve => {
+    if (window.pywebview && window.pywebview.api) return resolve(window.pywebview.api);
+    let done = false;
+    const finish = v => { if (!done){ done = true; clearInterval(iv); resolve(v); } };
+    const iv = setInterval(() => {
+      if (window.pywebview && window.pywebview.api) finish(window.pywebview.api);
+    }, 150);
+    window.addEventListener("pywebviewready", () => {
+      if (window.pywebview && window.pywebview.api) finish(window.pywebview.api);
+    });
+    setTimeout(() => finish(null), 30000);
+  });
+  const A = await waitApi();
+  if (!A){ loginErr("后端未就绪：请完全关闭程序（含托盘图标）后重新打开"); showLoginPage(); return; }
+  API = A;
+  cfg = await A.get_config();
+  if (cfg.student_id) $("stuid").value = cfg.student_id;
+  if (cfg.password){ const p0 = b64d(cfg.password); if (p0) $("pwd").value = p0; }
+  $("swRemember").classList.toggle("on", !!cfg.remember_password);
+  $("swAutoLogin").classList.toggle("on", !!cfg.auto_login);
+  (cfg.weekdays || []).forEach(w => {
+    const el = document.querySelector('.wk[data-w="' + w + '"]');
+    if (el) el.classList.add("on");
+  });
+  fillRooms([]);
+  $("seatNo").addEventListener("input", () => readPlanInputs());
+  $("stuid").addEventListener("input", normalizeStuid);
+  $("pwd").addEventListener("input", normalizePwd);
+  loggedIn = false;
+  watching = false;
+  setLoginBadge(false);
+  refreshWeekState(); rebuildTabs(); loadPlanInputs();
+  (await A.get_logs()).forEach(pushLog);
+  setButton();
+  updateStatusLoop();
+  showLoginPage();
+  // 自动登录（需同时记住密码）
+  if (cfg.auto_login && cfg.remember_password && cfg.student_id && cfg.password){
+    setTimeout(() => { if (!loggedIn) doLogin(); }, 400);
+  }
+  setInterval(async () => {
+    const active = document.querySelector(".nav-item.on");
+    if (active && active.dataset.page === "2" && loggedIn) refreshHistory();
+  }, 30000);
+}
+init();
+</script>
+</body>
+</html>

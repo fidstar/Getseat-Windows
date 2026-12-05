@@ -1,0 +1,24 @@
+# ---- 敏感数据（绝不提交）----
+config.json
+config.json.tmp
+crash.log
+
+# ---- 构建产物与依赖（体积大，按文档自行构建）----
+Getseat.exe
+Getseat_单文件.exe
+stable/
+build/
+_out/
+dist/
+tmp/
+build_log.txt
+build_log2.txt
+
+# ---- 开发临时文件 ----
+__pycache__/
+*.pyc
+*.log
+verify_out.txt
+tmp_room.txt
+fix_times.py
+*.tmp
