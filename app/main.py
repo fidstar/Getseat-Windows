@@ -199,20 +199,24 @@ class JsApi:
     def _window_error(date_key):
         """预约时间窗（新版规则）：
         今天 06:00–22:00 可约当天；22:00–23:00 可约明天；23:00 后全部关闭。
+
+        注意：_dk() 用空字符串表示"今天"、返回 "next" 表示明天，
+        因此这里必须用 != "next" 判断今天（不能写 == "today"，那样永远不成立）。
         """
         h = datetime.datetime.now().hour
-        if JsApi._dk(date_key) == "today":
-            if 6 <= h < 22:
+        if JsApi._dk(date_key) == "next":
+            # 明天
+            if h == 22:
                 return None
-            if h >= 22:
-                return "今天的预约通道已关闭（06:00–22:00，图书馆 22:00 闭馆）"
-            return "今天 06:00 起开放当日预约"
-        # 明天
-        if h == 22:
+            if h < 6 or h >= 23:
+                return "次日预约通道已关闭（仅 22:00–23:00 开放）"
+            return "明天的座位今晚 22:00–23:00 开放预约"
+        # 今天
+        if 6 <= h < 22:
             return None
-        if h < 6 or h >= 23:
-            return "次日预约通道已关闭（仅 22:00–23:00 开放）"
-        return "明天的座位今晚 22:00–23:00 开放预约"
+        if h >= 22:
+            return "今天的预约通道已关闭（06:00–22:00，图书馆 22:00 闭馆）"
+        return "今天 06:00 起开放当日预约"
 
     @staticmethod
     def _api_err(e):
