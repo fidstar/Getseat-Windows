@@ -200,6 +200,25 @@
   .progress-fill { height: 100%; background: #2E8B57; border-radius: 4px; transition: width .3s; }
   .status-line { text-align: center; font-size: 12.5px; color: #E67E22; padding: 9px 0 14px; overflow-wrap: anywhere; }
   .status-line.err { color: #D9534F; }
+  .status-line.ok { color: #2E8B57; }
+
+  /* ===== 表单标签（标签在上，参考 Trae 版） ===== */
+  .form-block { margin-bottom: 12px; }
+  .form-label { display: block; font-size: 12.5px; color: #7C8A7E; margin-bottom: 6px; }
+  .page-head { display: flex; align-items: flex-end; gap: 10px; margin-bottom: 14px; }
+  .page-head h2 { font-size: 13.5px; font-weight: 700; color: #1E2B22; letter-spacing: .3px; }
+  .page-head .hint { font-size: 11.5px; color: #A6AFA7; line-height: 1.6; min-width: 0; }
+
+  /* ===== 滚动条美化 ===== */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb { background: #D8E0D9; border-radius: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+
+  /* ===== hover 反馈 ===== */
+  .nav-item:hover { color: #2E8B57; }
+  .help-btn:hover { border-color: #9FD0B4; color: #2E8B57; }
+  .seat-cell.seat-free:hover { background: #D7EDE0; }
+  .seat-cell.selected { box-shadow: 0 0 0 2px #2E8B57 inset; }
 
   .section { padding: 14px 18px; }
   .sec-title {
@@ -384,40 +403,58 @@
       <!-- ===== 页1：自动预约 ===== -->
       <div class="page on">
         <div class="form">
-          <div class="week-row">
-            <span class="wk-label">预定星期</span>
-            <div class="wk" data-w="一">一</div>
-            <div class="wk" data-w="二">二</div>
-            <div class="wk" data-w="三">三</div>
-            <div class="wk" data-w="四">四</div>
-            <div class="wk" data-w="五">五</div>
-            <div class="wk" data-w="六">六</div>
-            <div class="wk" data-w="日">日</div>
-          </div>
-          <div class="week-err" id="weekErr">请至少选择一个预定星期，否则无法抢座</div>
-
-          <div class="day-tabs" id="dayTabs">
-            <span class="dt-label">每天方案</span>
-            <span class="wk-hint" id="noTabHint" style="display:none">先勾选预定星期，再为每天设置预约目标</span>
+          <div class="page-head">
+            <h2>自动预约</h2>
+            <span class="hint">选择每周需要预约的星期，每天 22:00 自动预约次日座位</span>
           </div>
 
-          <div class="room-row">
-            <span class="wk-label">预约房间</span>
-            <div class="dd" id="roomDD" style="flex:1;min-width:0">
+          <div class="form-block">
+            <label class="form-label">预定星期</label>
+            <div class="week-row">
+              <div class="wk" data-w="一">一</div>
+              <div class="wk" data-w="二">二</div>
+              <div class="wk" data-w="三">三</div>
+              <div class="wk" data-w="四">四</div>
+              <div class="wk" data-w="五">五</div>
+              <div class="wk" data-w="六">六</div>
+              <div class="wk" data-w="日">日</div>
+            </div>
+            <div class="week-err" id="weekErr">请至少选择一个预定星期，否则无法抢座</div>
+          </div>
+
+          <div class="form-block">
+            <label class="form-label">每天方案</label>
+            <div class="day-tabs" id="dayTabs">
+              <span class="wk-hint" id="noTabHint" style="display:none">先勾选预定星期，再为每天设置预约目标</span>
+            </div>
+          </div>
+
+          <div class="form-block">
+            <label class="form-label">预约房间</label>
+            <div class="dd" id="roomDD">
               <div class="dd-btn" id="roomDisp" onclick="ddToggle('roomDD')">教材教参阅览专区</div>
               <div class="dd-list" id="roomDDList"></div>
             </div>
           </div>
 
           <div class="row">
-            <div class="field"><input id="seatNo" type="text" placeholder="座位号（35 或 035）" maxlength="6"></div>
-            <div class="field time-wrap">
-              <svg class="clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7V12L15.5 14"/></svg>
-              <div class="time-display" id="startTimeDisp" onclick="openTimePicker('plan')">08:00</div>
+            <div class="field">
+              <label class="form-label">座位号</label>
+              <input id="seatNo" type="text" placeholder="例如 35" maxlength="6">
             </div>
-            <div class="field time-wrap">
-              <svg class="clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7V12L15.5 14"/></svg>
-              <div class="time-display" id="endTimeDisp" onclick="openTimePicker('plan')">12:00</div>
+            <div class="field">
+              <label class="form-label">开始时间</label>
+              <div class="time-wrap">
+                <svg class="clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7V12L15.5 14"/></svg>
+                <div class="time-display" id="startTimeDisp" onclick="openTimePicker('plan')">08:00</div>
+              </div>
+            </div>
+            <div class="field">
+              <label class="form-label">结束时间</label>
+              <div class="time-wrap">
+                <svg class="clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7V12L15.5 14"/></svg>
+                <div class="time-display" id="endTimeDisp" onclick="openTimePicker('plan')">12:00</div>
+              </div>
             </div>
           </div>
 
@@ -431,16 +468,17 @@
               <label class="switch" id="swSeat" onclick="toggleSwitch('swSeat')"><span class="box"></span>接受不同座位</label>
               <label class="switch" id="swTime" onclick="toggleSwitch('swTime')"><span class="box"></span>接受不同时间</label>
             </div>
-            <div class="pref-field" id="prefRow" style="display:none">
-              <label>偏好时间段</label>
-              <div class="time-wrap" style="flex:1;min-width:0">
-                <svg class="clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7V12L15.5 14"/></svg>
-                <div class="time-display" id="prefStartDisp" onclick="openTimePicker('pref')">08:00</div>
-              </div>
-              <span style="color:#A6AFA7">—</span>
-              <div class="time-wrap" style="flex:1;min-width:0">
-                <svg class="clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7V12L15.5 14"/></svg>
-                <div class="time-display" id="prefEndDisp" onclick="openTimePicker('pref')">12:00</div>
+            <div class="form-block" id="prefRow" style="display:none;margin:10px 0 0">
+              <label class="form-label">偏好时间段</label>
+              <div class="row">
+                <div class="field time-wrap" style="margin-bottom:0">
+                  <svg class="clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7V12L15.5 14"/></svg>
+                  <div class="time-display" id="prefStartDisp" onclick="openTimePicker('pref')">08:00</div>
+                </div>
+                <div class="field time-wrap" style="margin-bottom:0">
+                  <svg class="clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7V12L15.5 14"/></svg>
+                  <div class="time-display" id="prefEndDisp" onclick="openTimePicker('pref')">12:00</div>
+                </div>
               </div>
             </div>
           </div>
@@ -457,7 +495,10 @@
       <!-- ===== 页1b：直接预约 ===== -->
       <div class="page">
         <div class="section">
-          <div class="sec-title">直接预约</div>
+          <div class="page-head">
+            <h2>直接预约</h2>
+            <span class="hint">点绿色座位 → 选择时间段 → 立即预约</span>
+          </div>
           <div class="dp-row">
             <span class="wk-label">日期</span>
             <div class="dtab on" data-d="today" onclick="dpSetDate('today')">今天</div>
@@ -482,7 +523,7 @@
         <div class="section" style="padding-top:0">
           <div class="dp-picked" id="dpPicked">已选：未选择座位</div>
           <div class="dp-timeslot" id="dpTimeslot">时间段：未选择</div>
-          <button class="go-btn dp-time-btn" onclick="openTimePicker('dp')">选择时间段</button>
+          <button class="go-btn dp-time-btn" id="dpSlotsBtn" onclick="openTimePicker('dp')">选择时间段</button>
           <button class="go-btn dp-book-btn" id="dpBookBtn" disabled onclick="dpBook()">立即预约</button>
           <div id="dpResult" class="dp-result"></div>
         </div>
@@ -869,6 +910,7 @@ function dpMarkTimeslot(){
   $("dpTimeslot").textContent = ok
     ? "时间段：" + sText(dpTimes.start) + " – " + sText(dpTimes.end)
     : "时间段：未选择";
+  $("dpSlotsBtn").disabled = !dpSeat;          // 未选座位时不可点“选择时间段”
   $("dpBookBtn").disabled = !(dpSeat && ok);
 }
 
@@ -1019,10 +1061,11 @@ async function dpQuery(){
   const freeN = seats.filter(x => x.free).length;
   $("dpCount").textContent = "共 " + seats.length + " 座 · 空闲 " + freeN;
   if (!seats.length){ $("seatGrid").innerHTML = '<div class="empty-hint">无座位数据</div>'; return; }
-  $("seatGrid").innerHTML = seats.map(x => {
+  $("seatGrid").innerHTML = seats.slice().sort((a, b) => a.no - b.no).map(x => {
     const cls = x.free ? "seat-free" : (x.status === "正在使用中" ? "seat-used" : "seat-off");
+    const sel = (dpSeat && dpSeat.id === x.id) ? " selected" : "";
     const click = x.free ? ' onclick="dpPick(' + x.id + ',\'' + esc(x.no) + '\')"' : "";
-    return '<div class="seat-cell ' + cls + '"' + click + ' title="' + esc(x.status) + '">' + esc(x.no) + '</div>';
+    return '<div class="seat-cell ' + cls + sel + '"' + click + ' title="' + esc(x.status) + '">' + esc(x.no) + '</div>';
   }).join("");
 }
 async function dpPick(id, no){
@@ -1159,7 +1202,7 @@ function loadPlanInputs(){
   setMode(!!p.accept_other, true);
   $("swSeat").classList.toggle("on", !!p.accept_seat);
   $("swTime").classList.toggle("on", !!acceptT);
-  $("prefRow").style.display = (!!p.accept_other && !!acceptT) ? "flex" : "none";
+  $("prefRow").style.display = (!!p.accept_other && !!acceptT) ? "block" : "none";
 }
 function switchTab(tab){
   if (tab === curTab) return;
@@ -1172,12 +1215,12 @@ function setMode(flex, fromLoad){
   $("rFlex").classList.toggle("on", flex);
   $("rStrict").classList.toggle("on", !flex);
   $("flexSwitches").style.display = flex ? "flex" : "none";
-  $("prefRow").style.display = (flex && $("swTime").classList.contains("on")) ? "flex" : "none";
+  $("prefRow").style.display = (flex && $("swTime").classList.contains("on")) ? "block" : "none";
   if (!fromLoad && curTab && cfg) planOf(curTab).accept_other = flex;
 }
 function toggleSwitch(id){
   $(id).classList.toggle("on");
-  if (id === "swTime") $("prefRow").style.display = $("swTime").classList.contains("on") ? "flex" : "none";
+  if (id === "swTime") $("prefRow").style.display = $("swTime").classList.contains("on") ? "block" : "none";
   if (curTab && cfg){
     const p = planOf(curTab);
     p.accept_seat = $("swSeat").classList.contains("on");
@@ -1193,6 +1236,8 @@ function pushLog(item){
   const d = document.createElement("div");
   d.innerHTML = '<span class="t">[' + item.t + ']</span><span class="' + item.level + '">' + esc(item.msg) + "</span>";
   box.appendChild(d);
+  // 前端 DOM 也做上限，避免长时间挂机日志节点无限增长
+  while (box.children.length > 2000) box.removeChild(box.firstChild);
   box.scrollTop = box.scrollHeight;
 }
 function pushLocal(msg){ pushLog({ t: nowTime(), level: "info", msg }); }
@@ -1224,6 +1269,7 @@ function setStatus(text, isErr){
   const el = $("statusLine");
   el.textContent = text;
   el.classList.toggle("err", !!isErr);
+  el.classList.toggle("ok", !isErr && /^[√✔]/.test(text || ""));
 }
 
 /* ================= 挂机锁定 ================= */
@@ -1388,9 +1434,17 @@ async function init(){
     if (el) el.classList.add("on");
   });
   fillRooms([]);
-  $("seatNo").addEventListener("input", () => readPlanInputs());
+  $("seatNo").addEventListener("input", () => {
+    const v = $("seatNo").value.replace(/[^0-9]/g, "");
+    if (v !== $("seatNo").value) $("seatNo").value = v;
+    readPlanInputs();
+  });
   $("stuid").addEventListener("input", normalizeStuid);
   $("pwd").addEventListener("input", normalizePwd);
+  // 登录页回车即提交
+  ["stuid", "pwd"].forEach(id => $(id).addEventListener("keydown", e => {
+    if (e.key === "Enter") doLogin();
+  }));
   loggedIn = false;
   watching = false;
   setLoginBadge(false);
