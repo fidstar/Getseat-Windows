@@ -248,6 +248,20 @@ class JsApi:
             {"no": x.no, "id": x.seat_id, "free": x.is_free, "status": x.status}
             for x in seats]}
 
+    @staticmethod
+    def _start_val_ok(val):
+        """开始时段过滤：保留 now（当前时刻）与 ≤21:30 的整半时，超出闭馆规则的不展示。"""
+        s = str(val)
+        if s == "now":
+            return True
+        return s.isdigit() and int(s) <= 1290
+
+    @staticmethod
+    def _end_val_ok(val):
+        """结束时段过滤：只保留 ≤22:00（闭馆）。"""
+        s = str(val)
+        return s.isdigit() and int(s) <= 1320
+
     def direct_slots(self, seat_id, date_key):
         session = STATE["session"]
         if session is None:
@@ -256,7 +270,8 @@ class JsApi:
             slots = api.get_time_slots(session, int(seat_id), self._dk(date_key))
         except Exception as e:
             return self._api_err(e)
-        return {"ok": True, "starts": [{"text": t, "val": v} for t, v in slots.starts]}
+        starts = [{"text": t, "val": v} for t, v in slots.starts if self._start_val_ok(v)]
+        return {"ok": True, "starts": starts}
 
     def direct_ends(self, seat_id, start_val, date_key):
         session = STATE["session"]
@@ -266,7 +281,8 @@ class JsApi:
             ends = api.get_end_times(session, int(seat_id), start_val, self._dk(date_key))
         except Exception as e:
             return self._api_err(e)
-        return {"ok": True, "ends": [{"text": t, "val": v} for t, v in ends]}
+        ends = [{"text": t, "val": v} for t, v in ends if self._end_val_ok(v)]
+        return {"ok": True, "ends": ends}
 
     def direct_book(self, seat_id, date_key, start_val, end_val):
         session = STATE["session"]
